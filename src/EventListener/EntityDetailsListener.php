@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace VHUG\SchemaManagerBundle\EventListener;
+use Contao\CoreBundle\DataContainer\RecordLabel;
 use Contao\CoreBundle\DependencyInjection\Attribute\AsCallback;
 use Contao\DataContainer;
 use Contao\StringUtil;
@@ -44,11 +45,11 @@ final class EntityDetailsListener
         }
         return implode(', ', $parts);
     }
-    #[AsCallback(table: 'tl_schema_contact', target: 'list.sorting.child_record')]
-    public function contactLabel(array $row): string
+    #[AsCallback(table: 'tl_schema_contact', target: 'list.label.label')]
+    public function contactLabel(array $row): RecordLabel
     {
         $type = $GLOBALS['TL_LANG']['tl_schema_contact']['types'][$row['contactType']] ?? $row['contactType'];
-        return htmlspecialchars($type.' · '.$row['telephone'].' · '.$row['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return new RecordLabel($type.' · '.$row['telephone'].' · '.$row['email']);
     }
     #[AsCallback(table: 'tl_schema_contact', target: 'config.onload')]
     public function contactParent(DataContainer $dc): void
