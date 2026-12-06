@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace VHUG\SchemaManagerBundle\EventListener;
+use Contao\CoreBundle\DataContainer\RecordLabel;
 use Contao\CoreBundle\DependencyInjection\Attribute\AsCallback;
 use Contao\DataContainer;
 use Contao\PageModel;
@@ -170,10 +171,10 @@ final class DataContainerListener
         return $value;
     }
 
-    #[AsCallback(table: 'tl_schema_translation', target: 'list.sorting.child_record')]
-    public function label(array $row): string
+    #[AsCallback(table: 'tl_schema_translation', target: 'list.label.label')]
+    public function label(array $row): RecordLabel
     {
         $page = $this->connection->fetchOne('SELECT title FROM tl_page WHERE id = ?', [$row['page']]);
-        return htmlspecialchars(($row['language'] ?: '—').' · '.($page ?: '—'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return new RecordLabel(($row['language'] ?: '—').' · '.($page ?: '—'));
     }
 }
