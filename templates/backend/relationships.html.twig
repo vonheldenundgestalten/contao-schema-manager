@@ -1,0 +1,19 @@
+<div class="sg-map" data-schema-graph>
+  <div class="sg-heading"><div><h2>{{ l['title'] }}</h2><p>{{ l['intro'] }}</p></div><a href="?do=schema_manager" data-turbo="false">{{ l['back'] }}</a></div>
+  <div class="sg-toolbar">
+    <label>{{ l['language'] }}<select data-sg-language><option value="*" selected>{{ l['allLanguages'] }}</option></select></label>
+    <label>{{ l['layout'] }}<select data-sg-layout><option value="relationships">{{ l['byRelationships'] }}</option><option value="type">{{ l['byType'] }}</option></select></label>
+    <label>{{ l['search'] }}<input type="search" data-sg-search placeholder="{{ l['searchHint'] }}"></label>
+    <label>{{ l['select'] }}<select data-sg-select><option value="">{{ l['select'] }}</option></select></label>
+    <button type="button" class="tl_submit" data-sg-fit>{{ l['fit'] }}</button>
+    <button type="button" class="tl_submit" data-sg-reset>{{ l['reset'] }}</button>
+    <label class="sg-check"><input type="checkbox" data-sg-isolated> {{ l['isolated'] }}</label>
+    <label class="sg-check"><input type="checkbox" data-sg-topics> {{ l['withoutService'] }}</label>
+  </div>
+  <p data-sg-summary role="status" aria-live="polite"></p>
+  <div class="sg-workspace"><div class="sg-canvas" data-sg-canvas role="img" aria-label="{{ l['canvas'] }}"></div>
+    <aside class="sg-details" data-sg-details aria-live="polite"><h3>{{ l['select'] }}</h3><p>{{ l['help'] }}</p></aside></div>
+  <p class="sg-note">{{ l['scope'] }} {{ l['note'] }}</p>
+  <noscript><p>{{ l['noJs'] }}</p></noscript>
+  <script type="application/json" data-sg-data>{{ payload|raw }}</script>
+</div>

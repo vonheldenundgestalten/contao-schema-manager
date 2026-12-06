@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 namespace VHUG\SchemaManagerBundle\Backend;
-use Contao\BackendTemplate;
 use Contao\BackendUser;
 use Contao\StringUtil;
 use Contao\System;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Twig\Environment;
 use VHUG\SchemaManagerBundle\Schema\RelationshipMap;
 
 final class RelationshipMapModule
 {
-    public function __construct(private readonly Connection $connection, private readonly RelationshipMap $map, private readonly ContentMapSource $content, private readonly \VHUG\SchemaManagerBundle\Schema\ContentRelationshipMap $contentMap, private readonly ?\VHUG\SchemaManagerBundle\Extension\Internal\GraphProjection $extensions=null) {}
+    public function __construct(private readonly Connection $connection, private readonly RelationshipMap $map, private readonly ContentMapSource $content, private readonly \VHUG\SchemaManagerBundle\Schema\ContentRelationshipMap $contentMap, private readonly Environment $twig, private readonly ?\VHUG\SchemaManagerBundle\Extension\Internal\GraphProjection $extensions=null) {}
     public function generate(): string
     {
         $user = BackendUser::getInstance();
@@ -29,12 +29,13 @@ final class RelationshipMapModule
         $GLOBALS['TL_JAVASCRIPT'][] = 'bundles/schemamanager/vendor/cytoscape/cytoscape.min.js';
         foreach (['layout-base','cose-base','cytoscape-fcose'] as $library) { $GLOBALS['TL_JAVASCRIPT'][] = 'bundles/schemamanager/vendor/'.$library.'/'.$library.'.js'; }
         $GLOBALS['TL_JAVASCRIPT'][] = 'bundles/schemamanager/relationship-map.js';
-        $template = new BackendTemplate('be_schema_relationships');
-        $template->labels = $GLOBALS['TL_LANG']['schema_graph'];
+        $labels = $GLOBALS['TL_LANG']['schema_graph'];
         $content = $this->content->load($user);
         $elements = $this->contentMap->extend($this->map->build($rows,$homes), $content['pages'], $content['news'], $homes,$content['events'] ?? []);
         $elements=$this->extensions?->extend($elements,$rows,(string)($user->language?:'en'),(int)$user->id)??$elements;
-        $template->payload = json_encode(['elements'=>$elements, 'labels'=>$template->labels], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
-        return $template->parse();
+        return $this->twig->render('@SchemaManager/backend/relationships.html.twig', [
+            'l' => $labels,
+            'payload' => json_encode(['elements' => $elements, 'labels' => $labels], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR),
+        ]);
     }
 }

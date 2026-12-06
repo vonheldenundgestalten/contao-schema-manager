@@ -1,0 +1,5 @@
+<section><h3>{{ l['keyTitle'] }}</h3><p>{{ l[hasKey?'keyPresent':'keyMissing'] }} · {{ model }}</p>
+<details {% if not (hasKey) %}open{% endif %}><summary>{{ l[hasKey?'replaceKey':'saveKey'] }}</summary>
+<form method="post" data-turbo="false" autocomplete="off"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}"><input type="hidden" name="ai_action" value="key">
+<label>{{ l['keyTitle'] }}<input type="password" name="api_key" autocomplete="new-password" required maxlength="515" placeholder="sk-…"></label>
+<p>{{ l['keyHelp'] }}</p><button class="tl_submit">{{ l['saveKey'] }}</button></form></details></section>

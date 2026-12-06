@@ -2,7 +2,6 @@
 declare(strict_types=1);
 namespace VHUG\SchemaManagerBundle\Backend;
 use Contao\BackendUser;
-use Contao\BackendTemplate;
 use Contao\System;
 use Contao\Controller;
 use Doctrine\DBAL\Connection;
@@ -10,10 +9,11 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Twig\Environment;
 use VHUG\SchemaManagerBundle\Ai\{ApiKeyStore,RunStore,AnalysisRunner,SiteInventory,ProposalEngine,OpenAiProvider,SetupPlanner};
 final class AiHelperModule
 {
-    public function __construct(private readonly Connection $db,private readonly RequestStack $requests,private readonly ApiKeyStore $keys,private readonly RunStore $runs,private readonly AnalysisRunner $runner,private readonly SiteInventory $inventory,private readonly ProposalEngine $proposals,private readonly SetupPlanner $setup,private readonly \VHUG\SchemaManagerBundle\Ai\SchemaAudit $audit,private readonly \VHUG\SchemaManagerBundle\Ai\SchemaImport $importer,private readonly ?\VHUG\SchemaManagerBundle\Schema\EntitySelection $selection=null) {}
+    public function __construct(private readonly Connection $db,private readonly RequestStack $requests,private readonly ApiKeyStore $keys,private readonly RunStore $runs,private readonly AnalysisRunner $runner,private readonly SiteInventory $inventory,private readonly ProposalEngine $proposals,private readonly SetupPlanner $setup,private readonly \VHUG\SchemaManagerBundle\Ai\SchemaAudit $audit,private readonly \VHUG\SchemaManagerBundle\Ai\SchemaImport $importer,private readonly Environment $twig,private readonly AiHelperView $view,private readonly ?\VHUG\SchemaManagerBundle\Schema\EntitySelection $selection=null) {}
     public function generate(): string
     {
         $user=BackendUser::getInstance();
@@ -89,24 +89,56 @@ final class AiHelperModule
         try { $run=$id && $installed?$this->runs->get($id,(int)$user->id):null; } catch (\RuntimeException) { throw new AccessDeniedException('Analysis is not available for this user.'); }
         if(is_array($run))$this->importer->refreshPending($run);
         if(is_array($run) && isset($run['organizations']))$run['organizations']=array_column(($this->selection??new \VHUG\SchemaManagerBundle\Schema\EntitySelection($this->db))->rows(['Organization','LocalBusiness']),null,'id');
-        $template=new BackendTemplate('be_schema_ai');
-        $template->l=$l;$template->error=$error;$template->message=$message;$template->hasKey=$hasKey;$template->installed=$installed;
-        $template->token=$container->get('contao.csrf.token_manager')->getDefaultTokenValue();$template->run=$run;$template->runId=$id;
-        $template->roots=$this->inventory->roots();$template->recent=$installed?$this->runs->recent((int)$user->id):[];$template->model=OpenAiProvider::MODEL;
-        $template->selectedRoot=$run['root'] ?? $request->query->getInt('root',(int)array_key_first($template->roots));
-        $orgCount=(int)$this->db->fetchOne("SELECT COUNT(*) FROM tl_schema_entity WHERE entityType IN ('Organization','LocalBusiness')");
-        $configured=(int)$this->db->fetchOne('SELECT schemaPublisher FROM tl_page WHERE id=?',[$template->selectedRoot]);
-        $recommended=$orgCount?($configured?'content':'configuration'):'import';
-        $stage=$run['stage'] ?? $request->query->getString('stage',$recommended);
-        if($stage==='audit'){$stage='import';$run=null;$template->run=null;}
-        $template->stage=in_array($stage,['foundation','configuration','content','import'],true)?$stage:$recommended;
-        $template->draftHomes=$this->audit->warnings();
-        $template->hasOrganizations=$orgCount>0;
-        $template->hasPublishedOrganization=(bool)$this->db->fetchOne("SELECT id FROM tl_schema_entity WHERE entityType IN ('Organization','LocalBusiness') AND published='1' LIMIT 1");
-        $origins=$this->db->fetchFirstColumn("SELECT DISTINCT identityBase FROM tl_schema_entity WHERE identityBase<>''");$template->origin=count($origins)===1?$origins[0]:'';
-        $GLOBALS['TL_CSS'][]='bundles/schemamanager/ai-helper.css?v='.filemtime(__DIR__.'/../../public/ai-helper.css');
-        $GLOBALS['TL_JAVASCRIPT'][]='bundles/schemamanager/ai-helper.js?v='.filemtime(__DIR__.'/../../public/ai-helper.js');
-        if($template->stage==='import'){$auditTemplate=new BackendTemplate('be_schema_import');$auditTemplate->setData($template->getData());return $auditTemplate->parse();}
-        return $template->parse();
+        $roots = $this->inventory->roots();
+        $selectedRoot = $run['root'] ?? $request->query->getInt('root', (int) array_key_first($roots));
+        $organizationCount = (int) $this->db->fetchOne("SELECT COUNT(*) FROM tl_schema_entity WHERE entityType IN ('Organization','LocalBusiness')");
+        $configured = (int) $this->db->fetchOne('SELECT schemaPublisher FROM tl_page WHERE id=?', [$selectedRoot]);
+        $recommended = $organizationCount ? ($configured ? 'content' : 'configuration') : 'import';
+        $stage = $run['stage'] ?? $request->query->getString('stage', $recommended);
+
+        if ($stage === 'audit') {
+            $stage = 'import';
+            $run = null;
+        }
+
+        if (!in_array($stage, ['foundation', 'configuration', 'content', 'import'], true)) {
+            $stage = $recommended;
+        }
+
+        $origins = $this->db->fetchFirstColumn("SELECT DISTINCT identityBase FROM tl_schema_entity WHERE identityBase<>''");
+
+        $GLOBALS['TL_CSS'][] = 'bundles/schemamanager/ai-helper.css?v='.filemtime(__DIR__.'/../../public/ai-helper.css');
+        $GLOBALS['TL_JAVASCRIPT'][] = 'bundles/schemamanager/ai-helper.js?v='.filemtime(__DIR__.'/../../public/ai-helper.js');
+
+        $context = [
+            'l' => $l,
+            'error' => $error,
+            'message' => $message,
+            'hasKey' => $hasKey,
+            'installed' => $installed,
+            'token' => $container->get('contao.csrf.token_manager')->getDefaultTokenValue(),
+            'run' => $run,
+            'runId' => $id,
+            'cursor' => !empty($run['queue']) || !empty($run['localizationQueue']) ? AnalysisRunner::cursor($run) : '',
+            'roots' => $roots,
+            'recent' => $installed ? $this->runs->recent((int) $user->id) : [],
+            'model' => OpenAiProvider::MODEL,
+            'selectedRoot' => $selectedRoot,
+            'stage' => $stage,
+            'draftHomes' => $this->audit->warnings(),
+            'hasOrganizations' => $organizationCount > 0,
+            'hasPublishedOrganization' => (bool) $this->db->fetchOne("SELECT id FROM tl_schema_entity WHERE entityType IN ('Organization','LocalBusiness') AND published='1' LIMIT 1"),
+            'origin' => count($origins) === 1 ? $origins[0] : '',
+        ];
+
+        if ($stage === 'import') {
+            $context['importFields'] = $run ? $this->view->importFields($run['importPlan'] ?? [], $GLOBALS['TL_LANG']) : [];
+
+            return $this->twig->render('@SchemaManager/backend/import.html.twig', $context);
+        }
+
+        $context['groups'] = $run ? $this->view->proposalGroups($run, $l, $GLOBALS['TL_LANG']) : [];
+
+        return $this->twig->render('@SchemaManager/backend/ai.html.twig', $context);
     }
 }

@@ -1,0 +1,117 @@
+{% set configuration = run.configuration is not empty %}
+<div class="sai" data-schema-ai>
+<header><h2>{{ l['title'] }}</h2><a href="?do=schema_manager">{{ l['back'] }}</a></header>
+<p>{{ l['intro'] }}</p>
+{% for home in draftHomes %}<p class="tl_info">{{ l['draftHome']|format(home['name'], home['language']) }} <a href="?do=schema_manager&amp;table=tl_schema_translation&amp;act=edit&amp;id={{ home['id'] }}">{{ l['auditEdit'] }}</a></p>{% endfor %}
+{% if stage == 'content' and not hasPublishedOrganization %}<p class="tl_info">{{ l['foundationDraftWarning'] }}</p>{% endif %}
+<nav class="sai-stages" aria-label="{{ l['stages'] }}">{% for step in ['import','foundation','configuration','content'] %}<a href="?do=schema_manager&amp;key=ai&amp;stage={{ step }}&amp;root={{ selectedRoot }}" {% if stage == step %}aria-current="step"{% endif %}><strong>{{ l['stage_' ~ step] }}</strong><span>{{ l['stage_' ~ step ~ '_help'] }}</span></a>{% endfor %}</nav>
+
+{% if error %}<p class="tl_error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p class="tl_confirm" role="status">{{ message }}</p>{% endif %}
+{% if not hasKey %}{% include '@SchemaManager/backend/ai-key.html.twig' %}{% endif %}
+{% if not installed %}<p class="tl_info">{{ l['migrate'] }}</p>{% endif %}
+{% if (hasKey or stage == 'configuration') and installed and not run %}
+<section><h3>{{ l['stage_' ~ stage] }}</h3><p>{{ l['stage_' ~ stage ~ '_help'] }}</p><form method="post" data-turbo="false"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}"><input type="hidden" name="ai_action" value="start"><input type="hidden" name="stage" value="{{ stage }}">
+<div class="sai-fields"><label>{{ l['root'] }}<select name="root" required>{% for root, title in roots %}<option value="{{ root }}" {% if root == selectedRoot %}selected{% endif %}>{{ title }} (#{{ root }})</option>{% endfor %}</select></label>
+{% if stage != 'configuration' %}<label>{{ l['origin'] }}<input name="origin" type="url" required value="{{ origin }}" placeholder="https://www.example.org"></label>{% endif %}</div>{% if stage != 'configuration' %}<p>{{ l['originHelp'] }}</p>
+<label><input type="radio" name="mode" value="discover" {% if not (stage == 'foundation' and hasOrganizations) %}checked{% endif %}> {{ l['discover'] }}</label>
+<label><input type="radio" name="mode" value="improve" {% if stage == 'foundation' and hasOrganizations %}checked{% endif %}> {{ l['improve'] }}</label>
+{% endif %}<label><input type="checkbox" name="multilingual" value="1" checked> {{ l['multilingual'] }}</label><p class="sai-hint">{{ l['multilingualHelp'] }}</p>
+{% if stage == 'content' %}<label><input type="checkbox" name="changed" value="1" checked> {{ l['changed'] }}</label>{% endif %}
+{% if stage != 'configuration' %}<p>{{ l['coverage'] }}</p>{% endif %}<p>{{ l['noAutomatic'] }}</p><button class="tl_submit">{{ l[stage == 'configuration'?'reviewParents':'prepare'] }}</button></form></section>
+{% endif %}
+{% if run %}
+{% if configuration %}<p class="tl_info">{{ l['parentReviewHelp'] }}</p>{% for calendar in run['calendars'] ?? [] %}<p class="tl_info">{{ calendar['title'] }}: {{ l['calendarDeferred'] }}</p>{% endfor %}{% endif %}
+<section class="sai-run-summary"><h3>{{ l['run'] }} #{{ runId }}</h3>
+{% if configuration %}<p>{{ l['parentSummary'] }}</p>{% else %}<p>{{ l['status'] }}: {{ l[run['status']] ?? run['status'] }} · {{ (run['inventory']['sources'])|length }} {{ l['sources'] }} · {{ ((run['queue'])|length+(run['localizationQueue'] ?? [])|length) }} {{ l['remaining'] }}</p>{% endif %}
+{% if (run.queue or run.localizationQueue is not empty) and hasKey %}
+<form method="post" data-sai-run data-cursor="{{ cursor }}"
+    data-waiting-label="{{ l['waitingBatch'] }}" data-phase="{{ not run['queue'] and run['localizationQueue'] is not empty?'localize':'analyze' }}"
+    data-translation-label="{{ l['localizing'] }}" data-total="{{ (run['sourceTotal'] ?? (run['inventory']['sources'])|length)+(run['localizationTotal'] ?? 0) }}"
+    data-remaining="{{ ((run['queue'])|length+(run['localizationQueue'] ?? [])|length) }}" data-turbo="false">
+    <input type="hidden" name="REQUEST_TOKEN" value="{{ token }}">
+    <input type="hidden" name="ai_action" value="step">
+    <p>{{ l['disclosure'] }}</p>
+    <p role="status" data-sai-loading>{{ l['controlsLoading'] }}</p>
+    <button type="button" class="tl_submit" disabled data-sai-start>{{ l['continue'] }}</button>
+    <button type="button" class="tl_submit" data-sai-stop hidden>{{ l['stop'] }}</button>
+    <p role="status" data-sai-progress data-label="{{ l['progress'] }}"></p>
+</form>
+{% endif %}
+{% if not configuration %}<details><summary>{{ l['analysisDetails'] }}</summary><p>{{ l['usage'] }}: {{ run.usage.input_tokens }} {{ l['input'] }} / {{ run.usage.output_tokens }} {{ l['output'] }}.<br>{{ l['cost'] }}: ${{ ((run.usage.input_tokens * 2 + run.usage.output_tokens * 10) / 1000000)|number_format(4) }}</p>
+{% for warning in run['warnings'] %}<p class="tl_info">{{ warning }}</p>{% endfor %}
+
+<details><summary>{{ l['sources'] }}</summary><ul>{% for source in run['inventory']['sources'] %}<li><strong>{{ source['title'] }}</strong> · {{ source['language'] }} · {{ source['id'] }}<details><summary>{{ l['evidence'] }}</summary><p>{{ source['coverage'] }}</p><p>{{ source['text'] }}</p></details></li>{% endfor %}</ul></details>
+</details>{% endif %}</section>
+<section class="sai-review-section"><h3>{{ l['review'] }}</h3><p>{{ l[configuration?'parentSelectionHelp':'selectHelp'] }}</p>
+{% if not run['proposals'] %}<p>{{ l['empty'] }}</p>{% else %}
+<form method="post" data-sai-review data-turbo="false"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}">
+<div class="sai-review-toolbar">
+<strong role="status" data-sai-count data-label="{{ l['selectedCount'] }}">0 {{ l['selectedCount'] }}</strong>
+<div class="sai-actions"><button class="tl_submit sai-primary" name="ai_action" value="apply">{{ l['apply'] }}</button><button class="tl_submit" name="ai_action" value="reject">{{ l['reject'] }}</button></div>
+</div>
+<p>{{ l['preserveHelp'] }}</p><p class="sai-review-help">{{ l[configuration?'parentApplyHelp':'applyHelp'] }}</p>
+{% for blocked in run.applyBlocked ?? [] %}<p class="tl_error">{{ blocked }}</p>{% endfor %}
+<div class="sai-actions sai-selection"><button type="button" class="tl_submit" data-sai-all>{{ l['selectAll'] }}</button><button type="button" class="tl_submit" data-sai-clear>{{ l['clear'] }}</button></div>
+{% for groupKey, group in groups %}
+<details class="sai-entity"><summary><span class="sai-entity-name">{{ group.title }}</span><span class="sai-badge">{{ group.pending }} {{ l.toReview }}</span></summary>
+{% if run['reviewNotes'][groupKey] is not empty %}<p class="sai-editor-note"><strong>{{ l['editorReview'] }}:</strong> {{ run['reviewNotes'][groupKey] }}</p>{% endif %}
+{% for i, item in group.items %}
+{% set p = item.data %}
+{% set source = item.source %}
+<article class="sai-proposal {{ p['status'] == 'pending'?'':'sai-inactive' }}">
+<div class="sai-proposal-heading">
+{% if p.status == 'pending' %}
+<input id="sai-p-{{ i }}" type="checkbox" name="selected[]" value="{{ i }}" data-depends="{{ item.dependencies|json_encode }}" data-bulk="{{ item.bulk ? '1' : '0' }}" aria-label="{{ item.selectionLabel }}">
+{% endif %}
+<div><span class="sai-action-label">{{ item.actionLabel }}{% if item.locale is not null %} · {{ item.locale }}{% endif %}</span>
+<h4>{% if p.status == 'pending' %}<label for="sai-p-{{ i }}">{{ item.fieldLabel }}</label>{% else %}{{ item.fieldLabel }} <small>{{ l[p.status == 'applied' ? 'appliedState' : (p.status == 'rejected' ? 'rejectedState' : p.status)] ?? p.status }}</small>{% endif %}</h4></div>
+</div>
+<div class="sai-proposal-body">
+{% if item.help %}<p class="sai-hint">{{ item.help }}</p>{% endif %}
+{% if item.oldDisplay is not null %}<div class="sai-old"><strong>{{ l.current }}</strong><div>{{ item.oldDisplay|nl2br }}</div></div>{% endif %}
+<div class="sai-proposed"><strong>{{ l[configuration ? 'reviewValue' : 'proposed'] }}</strong><div data-sai-value="{{ i }}">{{ item.valueDisplay|nl2br }}</div></div>
+{% if p['action'] == 'create' %}<p class="sai-hint">{{ l['draftHint'] }}</p>{% elseif p['action'] == 'home' %}<p class="sai-hint">{{ l['homeHint'] }}</p>{% endif %}
+<p><strong>{{ l[configuration?'effect':'reason'] }}:</strong> {{ configuration?(l[p['reason']] ?? p['reason']):p['reason'] }}</p>
+{% if not configuration %}<details><summary>{{ p['databaseEvidence'] is not empty?l['storedRelationship']:l['evidence'] ~ ': ' ~ (source['title'] ?? p['source']) }}</summary><blockquote>{{ p['quote'] }}</blockquote><p>{{ source['url'] ?? '' }}</p></details>{% endif %}
+{% if configuration and p['status'] == 'pending' and p['field'] in ['schemaPublisher','schemaOrganizer','schemaType','schemaMode','schemaEventStatus','schemaAttendanceMode'] %}
+<label>{{ l['proposed'] }}<select name="value[{{ i }}]" data-sai-edit="{{ i }}">
+{% if p['field'] in ['schemaPublisher','schemaOrganizer'] %}<option value="0">{{ l['noPublisher'] }}</option>{% for org in run['organizations'] %}<option value="{{ org['id'] }}" {% if p['value'] == org['id'] %}selected{% endif %}>{{ org['name'] ~ (not org.published?' · ' ~ l['draftState']:'') }}</option>{% endfor %}
+{% else %}{% for value, label in item.options %}<option value="{{ value }}" {% if p.value is same as(value) %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}</select></label>
+{% elseif p['status'] == 'pending' and p['action'] == 'set' %}<details><summary>{{ l['editSuggestion'] }}</summary><label>{{ l['proposed'] }}<textarea name="value[{{ i }}]" data-sai-edit="{{ i }}">{{ p['value'] }}</textarea></label></details>{% endif %}
+{% if p['error'] %}<p class="tl_error">{{ p['error'] }}</p>{% endif %}
+</div></article>
+{% endfor %}</details>
+{% endfor %}
+</form>
+{% endif %}</section>
+{% endif %}
+{% if run and not configuration %}
+<section class="sai-feedback"><h3>{{ l['feedbackTitle'] }}</h3>
+{% if run['refinementOf'] is defined %}<p>{{ l['alternativeReview'] }} <a href="?do=schema_manager&amp;key=ai&amp;run={{ run['refinementOf'] }}">{{ l['originalReview'] }} #{{ run['refinementOf'] }}</a></p>{% endif %}
+{% if run['conversation'] is not empty %}<details><summary>{{ l['conversation'] }}</summary>{% for turn in run['conversation'] %}<div class="sai-chat-turn"><strong>{{ l[turn['role'] == 'user'?'you':'assistant'] }}</strong><p>{{ turn['text']|nl2br }}</p></div>{% endfor %}</details>{% endif %}
+{% if run['explanation'] is not empty %}<div class="sai-chat-turn"><strong>{{ l['assistant'] }}</strong><p>{{ run['explanation']|nl2br }}</p></div>{% endif %}
+{% set hasApplied = run.proposals|filter(proposal => proposal.status == 'applied') is not empty %}
+{% if hasKey and run['status'] == 'complete' and not hasApplied %}
+<p>{{ l['feedbackHelp'] }}</p>
+<form method="post" data-sai-feedback data-turbo="false"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}"><input type="hidden" name="ai_action" value="refine">
+<label>{{ l['feedbackLabel'] }}<textarea name="feedback" required maxlength="4000" placeholder="{{ l['feedbackExample'] }}"></textarea></label>
+<p class="sai-hint">{{ l['feedbackDisclosure'] }}</p><button class="tl_submit" type="submit">{{ l['feedbackSend'] }}</button><p role="status" data-sai-feedback-status data-label="{{ l['feedbackWorking'] }}"></p>
+</form>
+{% elseif hasApplied %}<p>{{ l['feedbackApplied'] }}</p>{% else %}<p>{{ l['feedbackWait'] }}</p>{% endif %}
+</section>
+{% endif %}
+{% if recent %}
+<section class="sai-recent"><h3>{{ l['recent'] }}</h3>
+<ul class="sai-recent-list">
+{% for item in recent %}{% set isCurrent = item.id == runId %}
+<li><a class="sai-recent-link" href="?do=schema_manager&amp;key=ai&amp;run={{ item['id'] }}" {% if isCurrent %}aria-current="page"{% endif %}>
+<span class="sai-recent-name"><strong>{{ l['run'] }} #{{ item['id'] }}</strong><span>{{ roots[item['root']] ?? '' }}</span></span>
+<span class="sai-recent-date"><span>{{ l['lastUpdated'] }}</span><time datetime="{{ item['tstamp']|date('c') }}">{{ item['tstamp']|date('Y-m-d H:i') }}</time></span>
+<span class="sai-recent-action">{{ l[isCurrent?'viewingAnalysis':'openAnalysis'] }}</span>
+</a></li>
+{% endfor %}
+</ul></section>
+{% endif %}
+{% if hasKey %}{% include '@SchemaManager/backend/ai-key.html.twig' %}{% endif %}
+</div>

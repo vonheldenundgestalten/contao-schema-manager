@@ -1,0 +1,49 @@
+<div class="sai" data-schema-ai>
+<header><h2>{{ l['stage_import'] }}</h2><a href="?do=schema_manager">{{ l['back'] }}</a></header>
+<nav class="sai-stages">{% for step in ['import','foundation','configuration','content'] %}<a href="?do=schema_manager&amp;key=ai&amp;stage={{ step }}&amp;root={{ selectedRoot }}" {% if step == 'import' %}aria-current="step"{% endif %}><strong>{{ l['stage_' ~ step] }}</strong><span>{{ l['stage_' ~ step ~ '_help'] }}</span></a>{% endfor %}</nav>
+<p>{{ l['importHelp'] }}</p>
+{% if error %}<p class="tl_error">{{ error }}</p>{% endif %}
+{% if message %}<p class="tl_confirm">{{ message }}</p>{% endif %}
+{% if not run %}
+<form method="post" data-turbo="false"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}"><input type="hidden" name="ai_action" value="start"><input type="hidden" name="stage" value="import"><input type="hidden" name="mode" value="improve">
+<div class="sai-fields"><label>{{ l['root'] }}<select name="root">{% for id, name in roots %}<option value="{{ id }}" {% if id == selectedRoot %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label></div>
+<label><input type="checkbox" name="multilingual" value="1" checked>{{ l['multilingual'] }}</label>
+<button class="tl_submit">{{ l['importPrepare'] }}</button></form>
+{% else %}
+<section><h3>{{ l['run'] }} #{{ runId }}</h3><p>{{ (run['processed'])|length }} / {{ (run['inventory']['sources'])|length }} {{ l['sources'] }}</p>
+{% if run.queue %}
+<form method="post" data-sai-run data-cursor="{{ cursor }}"
+    data-waiting-label="{{ l['auditRunning'] }}" data-phase="analyze"
+    data-total="{{ (run['inventory']['sources'])|length }}" data-remaining="{{ (run['queue'])|length }}" data-turbo="false">
+    <input type="hidden" name="REQUEST_TOKEN" value="{{ token }}">
+    <p data-sai-loading>{{ l['controlsLoading'] }}</p>
+    <button type="button" class="tl_submit" data-sai-start disabled>{{ l['importScan'] }}</button>
+    <button type="button" class="tl_submit" data-sai-stop hidden>{{ l['stop'] }}</button>
+    <p data-sai-progress data-label="{{ l['auditRunning'] }}"></p>
+</form>
+{% endif %}
+{% for warning in run['warnings'] %}<p class="tl_info">{{ warning }}</p>{% endfor %}</section>
+{% if not run['queue'] %}
+{% for source in run['importSources'] %}{% for warning in source['warnings'] %}<p class="tl_info">{{ warning }}</p>{% endfor %}{% endfor %}
+{% if not run['importPlan'] %}<p>{{ l['importEmpty'] }}</p>{% endif %}
+{% if run['importPlan'] %}
+<form method="post" data-turbo="false"><input type="hidden" name="REQUEST_TOKEN" value="{{ token }}">
+{% for key, g in run['importPlan'] %}
+<details class="sai-entity"><summary><strong>{{ g['type'] ~ ' — ' ~ g['name'] }}</strong> · {{ g['conflicts']?l['import_conflict']:l['import_' ~ g['status']] }}</summary>
+{% if not g['conflicts'] and g['status'] != 'published' %}<label><input type="checkbox" name="import_selected[]" value="{{ key }}"> {{ l['importSelect'] }}</label>{% endif %}
+{% if g['existing'] %}<p>{{ l['importMerge'] }} #{{ g['existing'] }}</p>{% endif %}
+{% for conflict in g['conflicts'] %}<p class="tl_error">{{ conflict }}</p>{% endfor %}
+{% for change in g['websiteIdentityChanges']??[] %}<div class="tl_info"><p>{{ l['importWebsiteIdentity'] }}</p><dl><dt>{{ l['importCurrentIdentity'] }}</dt><dd>{{ change['current'] }}</dd><dt>{{ l['importOriginalIdentity'] }}</dt><dd>{{ change['original'] }}</dd></dl></div>{% endfor %}
+<p><strong>{{ l['importIds'] }}</strong><br>{% for id in g['ids'] %}{{ id }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+{% for language, v in g['variants'] %}<h4>{{ language }} · {{ run['inventory']['pages'][v['page']]['title']??l['importNoHome'] }}</h4>
+<dl>{% for field in importFields[key][language] ?? [] %}<dt>{{ field.label }}</dt><dd>{{ field.value }}</dd>{% endfor %}</dl>
+<details><summary>{{ l['importRetained'] }}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ v['retained']|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre></details>
+{% endfor %}
+{% for url in g['sources'] %}<p><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>{% endfor %}
+{% if g['record'] is not empty %}<a href="?do=schema_manager&amp;act=edit&amp;id={{ g['record'] }}">{{ l['auditEdit'] }}</a>{% endif %}
+</details>{% endfor %}
+<p>{{ l['importPublishHelp'] }}</p><button class="tl_submit" name="ai_action" value="import_apply">{{ l['importApply'] }}</button> <button class="tl_submit" name="ai_action" value="import_publish">{{ l['importPublish'] }}</button>
+</form>
+{% endif %}
+<p><a class="tl_submit" href="?do=schema_manager&amp;key=ai&amp;stage=foundation&amp;root={{ selectedRoot }}">{{ l['importNext'] }}</a></p>
+{% endif %}{% endif %}</div>

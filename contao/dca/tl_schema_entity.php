@@ -39,7 +39,7 @@ $GLOBALS['TL_DCA']['tl_schema_entity'] = [
         ],
         'identityBase' => $text(true),
         'entityId' => [
-            'inputType' => 'text', 'eval' => ['unique' => true, 'decodeEntities' => true, 'doNotCopy' => true, 'tl_class' => 'clr long'],
+            'inputType' => 'text', 'eval' => ['unique' => true, 'doNotCopy' => true, 'tl_class' => 'clr long'],
             'sql' => 'varchar(255) DEFAULT NULL',
         ],
         'alternateName' => $text(), 'foundingDate' => $text(),
@@ -122,8 +122,6 @@ $palettes['Place']='{identity_legend},name,entityType,identityBase,entityId;{loc
 $fields['eventLocationMode']=['inputType'=>'select','options'=>['','existing'],'reference'=>&$GLOBALS['TL_LANG']['tl_schema_entity']['locationModes'],'eval'=>['submitOnChange'=>true,'tl_class'=>'w50'],'sql'=>"varchar(16) NOT NULL default ''"];
 $fields['eventPlace']=['inputType'=>'select','options_callback'=>[VHUG\SchemaManagerBundle\EventListener\EventLocationListener::class,'places'],'save_callback'=>[[VHUG\SchemaManagerBundle\EventListener\EventLocationListener::class,'validatePlace']],'eval'=>['includeBlankOption'=>true,'chosen'=>true,'tl_class'=>'clr'],'sql'=>'int unsigned NOT NULL default 0'];
 $fields['eventAttendanceMode']['eval']['submitOnChange']=true;
-$fields['hasMap']['eval']['decodeEntities']=true;
-$fields['eventUrl']['eval']['decodeEntities']=true;
 $palettes['Event']=str_replace('eventAttendanceMode,locationName','eventAttendanceMode,eventLocationMode,eventPlace,locationName',$palettes['Event']);
 $palettes['Event']=str_replace('addressCountry,eventUrl','addressCountry,latitude,longitude,hasMap,eventUrl',$palettes['Event']);
 
