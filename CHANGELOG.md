@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.1.0 — 2026-12-06
+
+- Support Contao 6.1 and PHP 8.4 or later.
+- Render the Schema AI helper, import review, and relationship map with Twig.
+- Remove obsolete DCA input-encoding options.
+
+When upgrading from Contao 5.7, run its output-encoding preparation before upgrading Contao. Apply the Contao 6.1 migrations and rebuild the cache after upgrading.
+
 ## 1.4.5 — 2026-10-29
 
 - Exclude unpublished entities from author, publisher, organization, service, software, topic, performer, venue and extension relationship pickers.

@@ -1,12 +1,16 @@
 # Versions and migration
 
-Package versions follow [Semantic Versioning 2.0.0](https://semver.org/), independently of the supported Contao version:
+The 6.1 line requires PHP 8.4 or newer and Contao 6.1.x. The 1.4 line continues to support Contao 5.7. The previously published tags retain their version and history.
 
-- **Patch**: backwards-compatible fixes.
-- **Minor**: backwards-compatible features and additive database fields.
-- **Major**: incompatible changes to supported configuration, documented integration APIs, entity identity/output contracts or required migration behavior.
+## Contao 6.1 upgrades
 
-The supported PHP/Contao ranges are declared in composer.json. The 1.0.0 baseline requires PHP ^8.3 and Contao ^5.7. Tags are immutable once released; the withdrawal of the earlier 5.7.0 pilot tag is a one-time version-number correction. Future releases will not reuse, move or renumber published tags.
+From Contao 5.7, run the output-encoding preparation before updating the CMS and this extension. Check the proposed package changes and upgrade to Schema Manager 6.1 with the matching Contao release.
+
+```sh
+composer require vonheldenundgestalten/contao-schema-manager:~6.1.0 --with-all-dependencies
+```
+
+Apply the Contao migrations and rebuild the cache. Review the AI helper, import review, and relationship map in the backend, and confirm the frontend JSON-LD keeps established entity IDs.
 
 ## 1.4 installations and beta upgrades
 

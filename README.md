@@ -1,4 +1,4 @@
-# Contao Schema Manager 1.4
+# Contao Schema Manager 6.1
 
 **Describe your company, people, products and services once. Connect them to your Contao content in every language.**
 
@@ -10,9 +10,9 @@ For example, a hosting business can describe its company once, connect its hosti
 
 *Screenshots show the English Contao backend; German labels are also included.*
 
-> **Version 1.4.5:** PHP 8.3+ and Contao 5.7+ within the 5.x series. The News and Calendar bundles are optional. The extension supports manually managed and automatic source entities, localized homes, news and calendar-event enrichment. It does not select sharing images, generate social tags or read prices from content elements.
+> **Version 6.1.0** requires PHP 8.4 or newer and Contao 6.1.x. Use the 1.4 release line with Contao 5.7. The News and Calendar bundles are optional. The extension supports manually managed and automatic source entities, localized homes, news and calendar-event enrichment. It does not select sharing images, generate social tags or read prices from content elements.
 
-> **Versioning:** package versions follow semantic versioning independently of Contao. See [versioning and migration](docs/versioning.md) for upgrade guidance.
+> **Versioning.** The 6.1 release line targets Contao 6.1. See [versioning and migration](docs/versioning.md) for upgrade guidance.
 
 ## What changed in 1.4
 
@@ -22,7 +22,7 @@ Version 1.4 connects Schema Manager to the data your site already maintains. Oth
 
 The [v1 extension API](docs/extension-api/README.md) lets bundles contribute source adapters, types and relationships without project-specific code in Schema Manager. Integrations can choose automatic source ownership or source-backed entities with typed supplementary editing. The API includes metadata validation, previews, cache invalidation, scheduled visibility and explicit migrations. Applications persist and migrate automatic source IDs and reconcile their reference index on source saves and import completion; rendering does not create source records.
 
-Install with `composer require vonheldenundgestalten/contao-schema-manager:^1.4 --with-all-dependencies`, apply the additive Contao database update and rebuild the cache. Upgrading an integration to automatic source ownership also requires that integration's migration, which must preserve existing public IDs.
+Install with `composer require vonheldenundgestalten/contao-schema-manager:~6.1.0 --with-all-dependencies`, apply the additive Contao database update and rebuild the cache. Upgrading an integration to automatic source ownership also requires that integration's migration, which must preserve existing public IDs.
 
 ## Entity relationships
 
@@ -71,7 +71,7 @@ The extension is available on [Packagist](https://packagist.org/packages/vonheld
 Require the package from your Contao application root:
 
 ```sh
-composer require vonheldenundgestalten/contao-schema-manager:^1.4
+composer require vonheldenundgestalten/contao-schema-manager:~6.1.0
 ```
 
 ### Install with Contao Manager
@@ -135,6 +135,7 @@ YOUR-CONTAO-APP/
         composer.json
         src/
         contao/
+        templates/
 ```
 
 Add the following entry to the application's `composer.json` → `repositories`, preserving its other repository entries:
@@ -146,7 +147,7 @@ Add the following entry to the application's `composer.json` → `repositories`,
   "options": {
     "symlink": true,
     "versions": {
-      "vonheldenundgestalten/contao-schema-manager": "dev-main"
+      "vonheldenundgestalten/contao-schema-manager": "6.1.x-dev"
     }
   }
 }
@@ -155,7 +156,7 @@ Add the following entry to the application's `composer.json` → `repositories`,
 Then run:
 
 ```sh
-composer require vonheldenundgestalten/contao-schema-manager:dev-main
+composer require vonheldenundgestalten/contao-schema-manager:6.1.x-dev
 ```
 
 Use a path repository only when developing with a local checkout instead of the published package. A path installation uses the local files; pushing to GitHub alone does not deploy changes to it.
