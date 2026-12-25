@@ -10,7 +10,7 @@ From Contao 5.7, run the output-encoding preparation before updating the CMS and
 composer require vonheldenundgestalten/contao-schema-manager:~6.1.0 --with-all-dependencies
 ```
 
-Apply the Contao migrations and rebuild the cache. Review the AI helper, import review, and relationship map in the backend, and confirm the frontend JSON-LD keeps established entity IDs.
+Apply the Contao migrations and rebuild the cache. Review the entity editor and relationship map in the backend, and confirm the frontend JSON-LD keeps established entity IDs.
 
 ## 1.4 installations and beta upgrades
 

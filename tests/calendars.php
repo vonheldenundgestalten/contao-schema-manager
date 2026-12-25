@@ -28,7 +28,6 @@ try{
  $check(!empty($node['organizer']['@id'])&&$subjects===[['@id'=>$record['schemaIdentity']]],'Calendar organizer inheritance and reader subject');
  $check(count(array_filter($nodes,fn($node)=>($node['@type']??'')==='Event'))===2,'Only exact core event replaced');
 
- foreach(['tl_calendar','tl_calendar_events'] as $table){$check(!in_array('schemaLatitude',VHUG\SchemaManagerBundle\Ai\FieldPolicy::fields($table,''),true)&&!in_array('schemaLongitude',VHUG\SchemaManagerBundle\Ai\FieldPolicy::fields($table,''),true),'Coordinates excluded from AI policy');}
  // Coordinate inheritance is a custom-venue scenario, independent of the installed demo's current venue choice.
  $db->update('tl_calendar',['schemaLocationMode'=>'custom','schemaPlace'=>0],['id'=>$calendar]);
  $db->update('tl_calendar_events',['schemaLocationMode'=>'','schemaPlace'=>0,'schemaAttendanceMode'=>'OfflineEventAttendanceMode'],['id'=>$id]);
@@ -47,20 +46,5 @@ try{
  $db->update('tl_calendar_events',['schemaAttendanceMode'=>'OnlineEventAttendanceMode','schemaEventUrl'=>'https://example.org/online','schemaEventStatus'=>'EventCancelled'],['id'=>$id]);
  [$nodes]=$render();$node=array_values(array_filter($nodes,fn($node)=>($node['@id']??'')===$record['schemaIdentity']))[0];$check($node['location']['@type']==='VirtualLocation'&&str_ends_with($node['eventStatus'],'EventCancelled'),'Event overrides calendar mode and status');
  $db->update('tl_calendar_events',['published'=>0],['id'=>$id]);[$nodes]=$render();$check(count($nodes)===1,'Unpublished event is not emitted');$db->update('tl_calendar_events',['published'=>1],['id'=>$id]);
- $user=Contao\BackendUser::getInstance();$user->id=3;$user->admin='1';$user->username='calendar-regression';
- $security=new class implements Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface {public function isGranted(mixed $attribute,mixed $subject=null):bool{return false;}};
- $source=new VHUG\SchemaManagerBundle\Backend\ContentMapSource($db,$c->get('contao.routing.content_url_generator'),$security);
- $inventory=new VHUG\SchemaManagerBundle\Ai\SiteInventory($db,$source);$data=$inventory->collect(2,$user,true);
- $check(isset($data['sources']['event:'.$id],$data['records']['event:'.$id]),'Published calendar event is an editable AI source');
- $db->update('tl_calendar_events',['published'=>0],['id'=>$id]);$check(!isset($inventory->collect(2,$user,true)['sources']['event:'.$id]),'AI excludes inactive event');$db->update('tl_calendar_events',['published'=>1],['id'=>$id]);
- $policy=new VHUG\SchemaManagerBundle\Ai\FieldPolicy(new VHUG\SchemaManagerBundle\EventListener\BusinessDetailsListener($db),new VHUG\SchemaManagerBundle\EventListener\DataContainerListener($db),new VHUG\SchemaManagerBundle\EventListener\EntityDetailsListener($db));
- $engine=new VHUG\SchemaManagerBundle\Ai\ProposalEngine($db,$policy,$c->get('contao.cache.tag_manager'));
- $service=(int)$db->fetchOne("SELECT id FROM tl_schema_entity WHERE entityType='Service' AND published='1' ORDER BY id LIMIT 1");
- $run=['mode'=>'improve','stage'=>'content','inventory'=>$data,'proposals'=>[],'mapped'=>[],'decisions'=>[]];$sourceText=$data['sources']['event:'.$id];
- $engine->ingest($run,[['action'=>'add','target'=>'event:'.$id,'field'=>'schemaAbout','value'=>'entity:'.$service,'source'=>'event:'.$id,'quote'=>mb_substr($sourceText['text'],0,120),'reason'=>'Fixture event topic']],[$sourceText['id']=>$sourceText]);
- $check($run['proposals'][0]['status']==='pending','Calendar topic suggestion validates');$engine->apply($run,[0],$user);
- $check(in_array($service,array_map('intval',Contao\StringUtil::deserialize($db->fetchOne('SELECT schemaAbout FROM tl_calendar_events WHERE id=?',[$id]),true)),true),'Calendar topic applies to the event record');
- $setup=(new VHUG\SchemaManagerBundle\Ai\SetupPlanner($db,$inventory,new VHUG\SchemaManagerBundle\Ai\RunStore($db)))->prepare($user,2,true);
- $review=(new VHUG\SchemaManagerBundle\Ai\RunStore($db))->get($setup,3);$check(isset($review['inventory']['records']['calendar:'.$calendar]),'Calendar defaults are reviewable in parent stage');
- echo "PASS: Calendar inheritance, event overrides, core facts, exact replacement, suppression, inactive events, AI topic apply and parent review.\n";
+ echo "PASS: Calendar inheritance, event overrides, core facts, exact replacement, suppression and inactive events.\n";
 }finally{$db->rollBack();echo "Calendar fixtures rolled back.\n";}

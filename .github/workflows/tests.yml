@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.4', '8.5']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -16,6 +16,7 @@ jobs:
           tools: composer:v2
           coverage: none
       - run: composer validate --strict
-      - run: composer install --no-interaction --no-plugins --no-scripts --prefer-dist
+      - run: composer require --no-update contao/core-bundle:'~6.1.0@dev'
+      - run: composer update --no-interaction --no-plugins --no-scripts --prefer-dist
       - run: find src contao tests examples/extension -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer --no-plugins test

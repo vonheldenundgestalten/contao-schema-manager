@@ -8,8 +8,6 @@
         "contao/core-bundle": "~6.1.0",
         "doctrine/dbal": "^3.6 || ^4.0",
         "spatie/schema-org": "^3.10 || ^4.0",
-        "symfony/http-client": "^7.4 || ^8.0",
-        "symfony/dotenv": "^7.4 || ^8.0",
         "twig/twig": "^3.0"
     },
     "autoload": {
@@ -27,14 +25,12 @@
         "test": [
             "@php tests/mapper.php",
             "@php tests/extension-api.php",
-            "@php tests/proposal-queue.php",
             "@php tests/manual-products.php",
             "@php tests/jobs.php",
             "@php tests/business-mapper.php",
             "@php tests/business-facts.php",
             "@php tests/relationship-map.php",
             "@php tests/content-relationship-map.php",
-            "@php tests/schema-markup.php",
             "@php tests/event-locations.php"
         ]
     },

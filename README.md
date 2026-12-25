@@ -48,7 +48,7 @@ After updating a path installation, install bundle assets with `php vendor/bin/c
 ## In this guide
 
 - [Install](#install)
-- [Optional AI helper](#optional-ai-helper)
+- [AI-assisted workflows](#ai-assisted-workflows)
 - [Understand entities, identities and translations](#understand-entities-identities-and-translations)
 - [Initial setup](#initial-setup)
 - [Manage services and solutions](#manage-services-and-solutions)
@@ -78,49 +78,11 @@ composer require vonheldenundgestalten/contao-schema-manager:~6.1.0
 
 Open Contao Manager, search for `vonheldenundgestalten/contao-schema-manager` in the package search, and add the package. Apply the package changes, then complete the Contao setup below.
 
-### Optional AI helper
+Complete the database and cache steps below after installation.
 
-The AI helper is optional and works alongside ordinary manual editing. No API key is required unless you use AI analysis or feedback. Complete the cache, database and asset setup below. As an administrator, open **Structured data → AI helper** and save a dedicated OpenAI key, or configure `SCHEMA_AI_API_KEY` in the application's `.env.local`.
+### AI-assisted workflows
 
-The helper separates initial setup into four stages:
-
-1. **Existing structured data:** scan hand-written JSON-LD before creating new entities. Review the import groups, preserve established IDs and import supported fields and remaining data. No API call is needed. Review and publish the imported records, then manually disable their original HTML schema elements to avoid duplicates. Automatic comparison and disabling are not included. See [existing schema import](#import-hand-written-schema-before-using-ai).
-2. **Organisation:** discover the website operator or improve its existing record. Homepage, legal and contact evidence is supplied together. Suggestions are restricted to organisations, localized homes and representative page links; services, products and individual news updates wait for content enrichment. Apply the desired proposals, then review and publish the new organisation and its localized homes in Contao.
-3. **Websites and archives:** prepare a configuration review without an API call. Review each language root's publisher and public site name, then each accessible news archive's type and publisher. Existing types are preserved; choose BlogPosting, NewsArticle, Article, JobPosting or suppression explicitly when appropriate. A sole existing organisation is offered as a publisher, never silently applied. Only published, available entities can be selected as publishers; publish a draft before assigning it. Selected changes use Contao versions, stale-value protection, identity backfills and cache invalidation. These settings affect child output; they do not create archive schema entities.
-4. **Content enrichment:** discover new subjects or improve existing services, people, products and news using the reviewed foundation. Existing installations can open this stage directly. The helper recommends a starting stage from existing organisation and selected-root publisher settings; it does not certify every archive as complete.
-
-When the Calendar bundle is installed, calendars with a public reader in the selected website participate in parent review: mode, organiser, event status, attendance and venue defaults can be reviewed before individual event enrichment. Standalone Event entities remain available.
-
-Prepare a website/language inventory, then explicitly start analysis. Review grouped proposals before applying them; new entities and localized page assignments remain unpublished. Feedback can produce a separate revised review while preserving the original. Analysis and feedback send public source text and schema context to OpenAI and incur API usage. No API call is needed for ordinary schema management.
-
-The AI helper is administrator-only. By default it includes published language roots on the same domain and uses Contao page translation links (`languageMain`) to propose missing localized entries for one shared entity. Existing translations are preserved by the localization pass; missing or ambiguous page links require manual review. Some schema fields and software-specific relationships are not yet supported. Multilingual runs scan all included sources to retain the translation context; disable **Include the other languages of this website** for a single-language incremental scan. For a complete first single-language scan, uncheck **Only new or changed content**.
-
-Only currently active public Contao records enter analysis: publication dates, website-root publication, inherited access protection, protected news archives, articles and content elements are respected. As in Contao, an unpublished intermediate navigation page does not exclude its published children. Draft schema entities and inactive homes are excluded from evidence and editing. A separate name/type identity reservation list prevents discovery from recreating existing entities, including unpublished drafts; it contains no descriptions or other draft content. Each batch refreshes this inventory; cached frontend HTML is not used to replace the filtered content. Custom content available only through rendered modules may therefore need manual input. Start a new analysis to discard suggestions from an older inventory.
-
-Backend accounts are not public Persons by default. Deliberately select an existing **Person** entity in the backend user’s schema settings; published, available Persons are then inherited automatically by that user’s news. An explicit per-news Person selection takes precedence. Unmapped users produce no author node or relationship, including Contao’s name-only fallback. Draft, unpublished, unavailable and wrong-type mappings produce no public author. Account login status does not control the mapped Person’s publication. The AI helper does not create or name-match Persons from backend account names; only existing Person mappings enter its author context. Members are not scanned by the generic helper.
-
-Analysis processes sources in small batches and automatically continues through the queue. Keep the analysis page open. If another request is already processing a batch, the helper waits for saved progress; it also checks saved progress after an interrupted response. A failed or expired batch pauses for an explicit retry. **Stop after current batch** keeps completed work for later continuation.
-
-Create and review public Person entries deliberately, then select them in backend user settings. The helper does not propose Persons or user mappings from backend account names. Start a fresh content run after changing mappings; previous saved proposals still require review.
-
-When applying AI suggestions, required pending entity/home creations are included first, then fields and relationships. Rejected or invalid prerequisites are never revived. Suggestions without a resolvable prerequisite stay pending with their entity, field and missing dependency named; independent changes can apply. Other validation/concurrency failures still roll back the batch and identify the affected suggestion.
-
-**Broken relationships in improvement runs:** Content → Check schema for improvements also detects stored links to deleted Schema Manager records. Review the “Remove broken link” suggestions and apply the ones you want, individually or with Select all suggestions. This uses database evidence, adds no API call, never deletes entities, and leaves draft/unpublished targets and external JSON-LD references alone. Applying rechecks that the target is still absent and removes only that reference, preserving other links. Contao versions record the change. Start a fresh improvement run to get this check.
-
-### Import hand-written schema before using AI
-
-For a site with existing JSON-LD, start with **1 · Import existing schema**. Keep the original markup enabled during the scan. This step reads public pages without an API key or AI charges and groups repeated entity definitions, including linked language versions. Ordinary Contao-generated page, article and image nodes are not presented as entities to import.
-
-1. Select the website and languages, prepare the scan, then scan the pages.
-2. Review each entity's original IDs, home pages, mapped fields and retained properties. Conflicting identities or existing field values block that entity instead of being overwritten. Resolve these in the source/editor and rescan.
-3. Import selected entities as drafts. Supported values become normal editable fields; other properties remain available as retained structured data. Page and website changes are staged in the review and take effect only when published.
-4. Review the drafts, then publish the selected imports **and their localized homes**. Original public IDs are preserved, including different legacy IDs for localized homes. New native values take precedence over retained properties; replacing a list replaces the whole list.
-5. Review the published output and disable the old handwritten schema manually in its Contao content element when ready.
-6. Continue with organisation completion, website/archive settings, and finally content discovery or improvement. Imported drafts reserve their identities against duplicate creation; publish reviewed imports before enrichment so their fields can be used as active context.
-
-For example, an existing `https://example.org/#organization` remains that same ID. Import does not generate a replacement UUID for it. Repeated descriptions are grouped around the linked home page; unsupported nested properties remain visible in the review rather than silently disappearing.
-
-The importer supports Organization, LocalBusiness, Person, Service, Product and standalone Event entities, together with legacy WebSite and supported WebPage types found in their markup. An entity needs a matching eligible local home. Relative IDs, ambiguous homes and other schema types need manual review. Retained properties are preserved data, not fully editable native relationships; inspect complex catalogues before retiring their source.
+Use [Contao 6.1’s Model Context Protocol (MCP) integration](https://contao.org/de/news/rueckblick-auf-das-zweite-core-entwicklertreffen-2026) for AI-assisted workflows when the MCP bundle is configured. Available tools follow the connected Contao user’s permissions. The 6.1 branch removes the bundled OpenAI helper and its analysis, proposal review, and legacy JSON-LD import screens. Review changes in Contao before publishing. Existing schema entities and localized assignments remain editable in Schema Manager.
 
 ### Development: install from a local package folder
 
@@ -433,7 +395,7 @@ People and organizations can select **Linked knowledge topics** on the entity re
 Since **1.3.0**, Schema Manager includes optional integration with `contao/calendar-bundle`. Install the Calendar bundle matching your Contao version, update the extension, run `contao:migrate`, clear the application cache and install assets. Websites without Calendar can continue using standalone Event entities.
 
 1. Create a normal Contao calendar, published event list page and event reader page. Set the calendar's reader page as usual.
-2. In **AI helper → Websites and archives**, or the calendar editor, review its schema defaults: organiser, status, attendance mode and venue/address. **Enrich** enables the integration; **Suppress** removes only that calendar's Event nodes. Default mode preserves core output unless enrichment fields are configured.
+2. In the calendar editor, review its schema defaults: organiser, status, attendance mode and venue/address. **Enrich** enables the integration; **Suppress** removes only that calendar's Event nodes. Default mode preserves core output unless enrichment fields are configured.
 3. Manage each event's title, dates, times, teaser, content and image in Contao. Blank schema fields inherit calendar defaults; event-specific values override them. Add an online URL for online/hybrid events, and explicitly mark cancellation or postponement. Changing schema status does not change the visible event title or body—keep those consistent yourself.
 4. Link organiser, speakers/performers and relevant services/topics. AI content analysis can suggest supported extra metadata and relationships on active event records; it cannot change core scheduling or recurrence fields and must not create duplicate standalone Event entities.
 
@@ -459,7 +421,7 @@ Calendars can supply a shared venue. Calendar events retain **Calendar default /
 
 Run the Contao database update for the new selection fields and rebuild the application cache. Venue entries are managed manually.
 
-Calendar is detected from the installed bundle, not from leftover database tables. Removing Calendar leaves ordinary Schema Manager editing, standalone Events/Places, the graph and AI helper usable; calendar records are excluded from new scans and setup reviews. A saved proposal targeting an uninstalled calendar asks for a fresh analysis rather than changing leftover records. No database cleanup is needed for this optional-dependency behavior.
+Calendar is detected from the installed bundle, not from leftover database tables. Removing Calendar leaves ordinary Schema Manager editing, standalone Events/Places, and the graph usable. No database cleanup is needed for this optional-dependency behavior.
 
 ## Preview and validate
 

@@ -11,8 +11,6 @@ services:
         exclude: ../src/{ContaoManager,Model,SchemaManagerBundle.php,Extension/V1,DependencyInjection}
     VHUG\SchemaManagerBundle\Backend\RelationshipMapModule:
         public: true
-    VHUG\SchemaManagerBundle\Backend\AiHelperModule:
-        public: true
 
     VHUG\SchemaManagerBundle\Extension\Internal\Registry:
         arguments:

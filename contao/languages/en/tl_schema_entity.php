@@ -95,7 +95,6 @@ $GLOBALS['TL_LANG']['tl_schema_entity']['relationships'] = ['Entity relationship
 
 $GLOBALS['TL_LANG']['tl_schema_entity']['knowledgeTopics'] = ['Linked knowledge topics', 'Select subjects this person or organization knows about, such as services or products. These links are shared across languages and complement the free-text topics in translations. They do not imply service provision or responsibility.'];
 
-$GLOBALS['TL_LANG']['tl_schema_entity']['ai'] = ['AI helper', 'AI helper'];
 
 $GLOBALS['TL_LANG']['tl_schema_entity']['award'] = ['Awards', 'One public award per line, including its year where useful. Shared across all languages; use the official award name.'];
 
